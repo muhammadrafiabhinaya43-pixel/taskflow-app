@@ -17,16 +17,20 @@ function saveTasks(tasks) {
   memoryTasks = tasks;
   try {
     fs.writeFileSync(DATA_FILE, JSON.stringify(tasks, null, 2));
-  } catch (e) {
-    // Tetap aman di memoryTasks jika /tmp gagal ditulis
-  }
+  } catch (e) {}
 }
 
 module.exports = (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Content-Type', 'application/json');
-  const tasks = getTasks();
 
-  // Ambil id dari URL jika ada (contoh: /api/tasks?id=123 atau /api/tasks/123)
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
+  const tasks = getTasks();
   const urlParts = req.url.split('?')[0].split('/').filter(Boolean);
   const id = req.query.id || (urlParts.length > 2 ? urlParts[2] : null);
 
@@ -36,10 +40,8 @@ module.exports = (req, res) => {
 
   if (req.method === 'POST') {
     const newTask = {
+      ...req.body,
       id: Date.now().toString(),
-      text: req.body.text || req.body.title || '',
-      category: req.body.category || 'Umum',
-      priority: req.body.priority || 'Sedang',
       completed: false,
       createdAt: new Date().toISOString()
     };
