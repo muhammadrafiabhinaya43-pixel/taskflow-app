@@ -1,4 +1,4 @@
-const API_URL = 'https://taskflow-app-gx1r.vercel.app/'; // Contoh: "https://abc123xyz.lambda-url.us-east-1.on.aws/"
+const API_URL = 'https://taskflow-app-gx1r.vercel.app/api/tasks';
 
 let tasks = [];
 let editId = null;
@@ -8,20 +8,21 @@ $("today").textContent = new Date().toLocaleDateString("id-ID", {
   weekday: "long", day: "numeric", month: "long", year: "numeric"
 });
 
-// Ambil semua tugas dari DynamoDB saat halaman dibuka
+// Ambil semua tugas dari API saat halaman dibuka
 async function loadTasks() {
   $("taskList").innerHTML = '<div class="empty"><h3>⏳ Memuat tugas dari cloud...</h3></div>';
   try {
     const res = await fetch(API_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     tasks = data.map(item => ({
       ...item,
-      id: item.taskId
+      id: String(item.id || item.taskId || Date.now())
     }));
     renderTasks();
   } catch (err) {
     console.error("Gagal memuat tugas:", err);
-    $("taskList").innerHTML = '<div class="empty"><h3>⚠️ Gagal terhubung ke server</h3><p>Periksa URL Lambda atau koneksi internet Anda.</p></div>';
+    $("taskList").innerHTML = '<div class="empty"><h3>⚠️ Gagal terhubung ke server</h3><p>Periksa URL API atau koneksi internet Anda.</p></div>';
   }
 }
 
@@ -56,23 +57,26 @@ async function saveTask() {
 
   try {
     if (editId !== null) {
-      const existing = tasks.find(t => t.id === editId);
-      const updated = { ...existing, ...data, id: editId };
-      await fetch(API_URL, {
+      const existing = tasks.find(t => String(t.id) === String(editId));
+      const updated = { ...existing, ...data, id: String(editId) };
+      const res = await fetch(`${API_URL}?id=${encodeURIComponent(editId)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated)
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       Object.assign(existing, updated);
     } else {
       const newId = Date.now().toString();
       const newTask = { id: newId, ...data };
-      await fetch(API_URL, {
+      const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newTask)
       });
-      tasks.unshift(newTask);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const savedTask = await res.json();
+      tasks.unshift({ ...newTask, ...savedTask, id: String(savedTask.id || newId) });
     }
     closeForm();
     renderTasks();
@@ -83,17 +87,18 @@ async function saveTask() {
 }
 
 async function toggleTask(id) {
-  const task = tasks.find(t => t.id === id);
+  const task = tasks.find(t => String(t.id) === String(id));
   if (!task) return;
   task.completed = !task.completed;
   renderTasks();
 
   try {
-    await fetch(API_URL, {
+    const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(task)
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
   } catch (err) {
     alert("Gagal memperbarui status tugas!");
     console.error(err);
@@ -103,12 +108,12 @@ async function toggleTask(id) {
 async function deleteTask(id) {
   if (!confirm("Yakin ingin menghapus tugas ini?")) return;
   try {
-    await fetch(API_URL, {
+    const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id })
+      headers: { "Content-Type": "application/json" }
     });
-    tasks = tasks.filter(t => t.id !== id);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    tasks = tasks.filter(t => String(t.id) !== String(id));
     renderTasks();
   } catch (err) {
     alert("Gagal menghapus tugas!");
@@ -117,9 +122,9 @@ async function deleteTask(id) {
 }
 
 function editTask(id) {
-  const task = tasks.find(t => t.id === id);
+  const task = tasks.find(t => String(t.id) === String(id));
   if (!task) return;
-  editId = id;
+  editId = String(id);
   $("taskName").value = task.name;
   $("taskDesc").value = task.desc || "";
   $("category").value = task.category;
