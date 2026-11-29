@@ -23,7 +23,7 @@ function saveTasks(tasks) {
 module.exports = (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
   res.setHeader('Content-Type', 'application/json');
 
   if (req.method === 'OPTIONS') {
@@ -32,15 +32,19 @@ module.exports = (req, res) => {
 
   const tasks = getTasks();
   const urlParts = req.url.split('?')[0].split('/').filter(Boolean);
-  const id = req.query.id || (urlParts.length > 2 ? urlParts[2] : null);
+  const id = (req.query && req.query.id) || (urlParts.length > 2 ? urlParts[2] : null);
 
   if (req.method === 'GET') {
     return res.status(200).json(tasks);
   }
 
   if (req.method === 'POST') {
+    let bodyData = req.body;
+    if (typeof bodyData === 'string') {
+      try { bodyData = JSON.parse(bodyData); } catch (e) { bodyData = {}; }
+    }
     const newTask = {
-      ...req.body,
+      ...(bodyData || {}),
       id: Date.now().toString(),
       completed: false,
       createdAt: new Date().toISOString()
@@ -51,15 +55,19 @@ module.exports = (req, res) => {
   }
 
   if (req.method === 'PUT') {
-    const index = tasks.findIndex(t => t.id === id);
+    let bodyData = req.body;
+    if (typeof bodyData === 'string') {
+      try { bodyData = JSON.parse(bodyData); } catch (e) { bodyData = {}; }
+    }
+    const index = tasks.findIndex(t => String(t.id) === String(id));
     if (index === -1) return res.status(404).json({ error: 'Tidak ditemukan' });
-    tasks[index] = { ...tasks[index], ...req.body };
+    tasks[index] = { ...tasks[index], ...(bodyData || {}) };
     saveTasks(tasks);
     return res.status(200).json(tasks[index]);
   }
 
   if (req.method === 'DELETE') {
-    const filtered = tasks.filter(t => t.id !== id);
+    const filtered = tasks.filter(t => String(t.id) !== String(id));
     saveTasks(filtered);
     return res.status(200).json({ success: true });
   }
