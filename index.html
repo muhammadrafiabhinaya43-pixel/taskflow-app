@@ -8,25 +8,24 @@
 </head>
 <body>
   <div class="container">
-    <!-- Sidebar -->
     <aside class="sidebar">
       <div class="logo">✦ TaskFlow</div>
       <p class="menu-label">MENU UTAMA</p>
       <nav>
         <button class="nav-btn active" onclick="setFilter('all', this)">📊 Dashboard</button>
         <button class="nav-btn" onclick="setFilter('pending', this)">⏳ Belum Selesai</button>
+        <button class="nav-btn" onclick="setFilter('urgent', this)">🔥 Deadline Dekat</button>
         <button class="nav-btn" onclick="setFilter('completed', this)">✅ Selesai</button>
       </nav>
 
       <div class="ai-box">
         <span class="badge">✦ AI ASSISTANT</span>
-        <h4>Butuh Bantuan?</h4>
-        <p>Biarkan AI menganalisis jadwal &amp; tenggat waktumu secara otomatis.</p>
-        <button onclick="getAdvice()">Tanya AI →</button>
+        <h4>Asisten Produktivitas</h4>
+        <p>Biarkan AI menyusun strategi pengerjaan dan memecah tugas beratmu.</p>
+        <button onclick="getAdvice()">Analisis Sekarang →</button>
       </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="main">
       <header class="topbar">
         <div>
@@ -34,10 +33,9 @@
           <h1>Dashboard Tugas 👋</h1>
           <p class="subtitle">Atur aktivitasmu berdasarkan deadline dan selesaikan tepat waktu.</p>
         </div>
-        <span class="ai-pill">✦ AI Powered</span>
+        <span class="ai-pill">✦ AI Powered Cloud</span>
       </header>
 
-      <!-- Statistik -->
       <section class="stats-grid">
         <div class="stat-card">
           <span>Total Tugas</span>
@@ -61,14 +59,12 @@
         </div>
       </section>
 
-      <!-- Workspace Grid -->
       <div class="content-grid">
-        <!-- Daftar Tugas -->
         <section class="card tasks-panel">
           <div class="panel-header">
             <div>
               <h3>Daftar Tugas</h3>
-              <p>Kelola semua tugas harian &amp; tenggat waktumu.</p>
+              <p>Otomatis diurutkan dari deadline paling dekat.</p>
             </div>
             <button class="btn-primary" onclick="openForm()">+ Tambah Tugas</button>
           </div>
@@ -78,16 +74,15 @@
             <select id="filter" onchange="renderTasks()">
               <option value="all">Semua Tugas</option>
               <option value="pending">Belum Selesai</option>
-              <option value="completed">Sudah Selesai</option>
               <option value="urgent">Deadline Dekat / Terlambat</option>
+              <option value="completed">Sudah Selesai</option>
             </select>
           </div>
 
-          <!-- Form Tambah / Edit Tugas (Tanpa Prioritas) -->
           <div id="taskForm" class="task-form hidden">
             <h4 id="formTitle">Tambah Tugas Baru</h4>
-            <input type="text" id="taskName" placeholder="Judul tugas (contoh: Laporan Cloud AWS)" />
-            <textarea id="taskDesc" rows="3" placeholder="Deskripsi atau catatan detail tugas..."></textarea>
+            <input type="text" id="taskName" placeholder="Judul tugas (contoh: Laporan Akhir Cloud AWS)" />
+            <textarea id="taskDesc" rows="3" placeholder="Catatan atau detail langkah pengerjaan..."></textarea>
             <div class="form-row">
               <select id="category">
                 <option value="Kuliah">🎓 Kuliah</option>
@@ -99,4 +94,45 @@
             </div>
             <div class="form-actions">
               <button class="btn-primary" onclick="saveTask()">Simpan Tugas</button>
-              <button class="btn-
+              <button class="btn-secondary" onclick="closeForm()">Batal</button>
+            </div>
+          </div>
+
+          <div id="taskList" class="task-list"></div>
+        </section>
+
+        <aside class="right-panel">
+          <div class="card ai-panel">
+            <div class="ai-header-row">
+              <span class="ai-icon">✦</span>
+              <h3>AI Task Assistant</h3>
+            </div>
+            <div id="aiMessage" class="ai-message-box">
+              Halo! Tambahkan tugas dengan deadline agar AI dapat menyusun jadwal fokus untukmu.
+            </div>
+            <div class="ai-btn-group">
+              <button class="btn-white" onclick="getAdvice()">🧠 Analisis &amp; Strategi AI</button>
+              <button class="btn-ghost-ai" onclick="aiBreakdownTask()">⚡ Pecah Tugas Terdekat (Auto-Subtask)</button>
+            </div>
+          </div>
+
+          <div class="card progress-panel">
+            <h4>Produktivitas</h4>
+            <div id="circle" class="circle">
+              <span id="circleText">0%</span>
+            </div>
+            <small>Progress penyelesaian tugas</small>
+          </div>
+
+          <div class="card tips-panel">
+            <h4>💡 Insight Deadline</h4>
+            <p id="deadlineSummary">Belum ada tenggat waktu yang terdaftar.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
