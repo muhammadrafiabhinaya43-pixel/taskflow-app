@@ -1,108 +1,102 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI To-Do List Assistant</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow AI — Smart Cloud Task Manager</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<div class="app">
-  <aside class="sidebar">
-    <h2>✦ TaskFlow</h2>
-    <p class="side-label">MENU UTAMA</p>
-    <nav>
-      <a class="active" href="#">▦ Dashboard</a>
-      <a href="#taskList">☑ Semua Tugas</a>
-      <a href="#taskList">◷ Jadwal Saya</a>
-    </nav>
-    <div class="ai-card">
-      <span>✦ AI ASSISTANT</span>
-      <h3>Butuh bantuan?</h3>
-      <p>Biarkan AI membantu mengatur prioritas tugasmu.</p>
-      <button onclick="getAdvice()">Tanya AI →</button>
-    </div>
-    <div class="profile">
-      <div class="avatar">U</div>
-      <div><strong>My Workspace</strong><small>Personal Account</small></div>
-    </div>
-  </aside>
+  <div class="container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">✦ TaskFlow</div>
+      <p class="menu-label">MENU UTAMA</p>
+      <nav>
+        <button class="nav-btn active" onclick="setFilter('all', this)">📊 Dashboard</button>
+        <button class="nav-btn" onclick="setFilter('pending', this)">⏳ Belum Selesai</button>
+        <button class="nav-btn" onclick="setFilter('completed', this)">✅ Selesai</button>
+      </nav>
 
-  <main class="main">
-    <header>
-      <div>
-        <p class="date" id="today"></p>
-        <h1>Dashboard Tugas 👋</h1>
-        <p class="subtitle">Atur aktivitasmu dan selesaikan semuanya.</p>
+      <div class="ai-box">
+        <span class="badge">✦ AI ASSISTANT</span>
+        <h4>Butuh Bantuan?</h4>
+        <p>Biarkan AI menganalisis jadwal &amp; tenggat waktumu secara otomatis.</p>
+        <button onclick="getAdvice()">Tanya AI →</button>
       </div>
-      <div class="header-right">✦ AI Powered</div>
-    </header>
+    </aside>
 
-    <section class="stats">
-      <div class="stat-card"><span>Total Tugas</span><h2 id="total">0</h2><small>Semua aktivitas</small></div>
-      <div class="stat-card"><span>Belum Selesai</span><h2 id="pending">0</h2><small>Perlu dikerjakan</small></div>
-      <div class="stat-card"><span>Selesai</span><h2 id="completed">0</h2><small>Berhasil diselesaikan</small></div>
-      <div class="stat-card"><span>Progress</span><h2 id="progress">0%</h2><small>Penyelesaian tugas</small></div>
-    </section>
-
-    <section class="content">
-      <div class="task-section">
-        <div class="section-header">
-          <div><h2>Daftar Tugas</h2><p>Kelola semua tugas harianmu.</p></div>
-          <button class="add-btn" onclick="openForm()">+ Tambah Tugas</button>
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p id="today" class="date-text"></p>
+          <h1>Dashboard Tugas 👋</h1>
+          <p class="subtitle">Atur aktivitasmu berdasarkan deadline dan selesaikan tepat waktu.</p>
         </div>
+        <span class="ai-pill">✦ AI Powered</span>
+      </header>
 
-        <div class="toolbar">
-          <input type="text" id="search" placeholder="Cari tugas..." oninput="renderTasks()">
-          <select id="filter" onchange="renderTasks()">
-            <option value="all">Semua Tugas</option>
-            <option value="pending">Belum Selesai</option>
-            <option value="completed">Selesai</option>
-          </select>
+      <!-- Statistik -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span>Total Tugas</span>
+          <h2 id="total">0</h2>
+          <small>Semua aktivitas</small>
         </div>
+        <div class="stat-card">
+          <span>Belum Selesai</span>
+          <h2 id="pending">0</h2>
+          <small>Perlu dikerjakan</small>
+        </div>
+        <div class="stat-card">
+          <span>Selesai</span>
+          <h2 id="completed">0</h2>
+          <small>Berhasil diselesaikan</small>
+        </div>
+        <div class="stat-card">
+          <span>Progress</span>
+          <h2 id="progress">0%</h2>
+          <small>Penyelesaian tugas</small>
+        </div>
+      </section>
 
-        <div id="taskForm" class="form-box hidden">
-          <h3 id="formTitle">Tambah Tugas Baru</h3>
-          <input id="taskName" placeholder="Nama tugas...">
-          <textarea id="taskDesc" placeholder="Deskripsi tugas..."></textarea>
-          <div class="form-row">
-            <select id="category">
-              <option>Kuliah</option><option>Pekerjaan</option><option>Pribadi</option><option>Lainnya</option>
-            </select>
-            <select id="priority">
-              <option value="Rendah">Rendah</option><option value="Sedang" selected>Sedang</option><option value="Tinggi">Tinggi</option>
+      <!-- Workspace Grid -->
+      <div class="content-grid">
+        <!-- Daftar Tugas -->
+        <section class="card tasks-panel">
+          <div class="panel-header">
+            <div>
+              <h3>Daftar Tugas</h3>
+              <p>Kelola semua tugas harian &amp; tenggat waktumu.</p>
+            </div>
+            <button class="btn-primary" onclick="openForm()">+ Tambah Tugas</button>
+          </div>
+
+          <div class="toolbar">
+            <input type="text" id="search" placeholder="Cari judul atau deskripsi tugas..." oninput="renderTasks()" />
+            <select id="filter" onchange="renderTasks()">
+              <option value="all">Semua Tugas</option>
+              <option value="pending">Belum Selesai</option>
+              <option value="completed">Sudah Selesai</option>
+              <option value="urgent">Deadline Dekat / Terlambat</option>
             </select>
           </div>
-          <input type="date" id="deadline">
-          <div class="form-actions">
-            <button onclick="saveTask()" class="add-btn">Simpan Tugas</button>
-            <button onclick="closeForm()" class="cancel-btn">Batal</button>
-          </div>
-        </div>
-        <div id="taskList"></div>
-      </div>
 
-      <aside class="right-panel">
-        <div class="ai-box">
-          <div class="ai-icon">✦</div>
-          <h3>AI Task Assistant</h3>
-          <p id="aiMessage">Halo! Saya siap membantu mengatur produktivitasmu.</p>
-          <button onclick="getAdvice()">Analisis Tugas Saya</button>
-        </div>
-        <div class="progress-box">
-          <h3>Produktivitas</h3>
-          <div class="circle" id="circle"><span id="circleText">0%</span></div>
-          <p>Progress penyelesaian tugas</p>
-        </div>
-        <div class="tip-box">
-          <h3>💡 Tips Produktivitas</h3>
-          <p>Kerjakan tugas dengan prioritas tinggi terlebih dahulu. Fokus pada satu pekerjaan agar hasil lebih maksimal.</p>
-        </div>
-      </aside>
-    </section>
-    <footer>© 2026 TaskFlow AI — Organize your day, achieve your goals.</footer>
-  </main>
-</div>
-<script src="script.js"></script>
-</body>
-</html>
+          <!-- Form Tambah / Edit Tugas (Tanpa Prioritas) -->
+          <div id="taskForm" class="task-form hidden">
+            <h4 id="formTitle">Tambah Tugas Baru</h4>
+            <input type="text" id="taskName" placeholder="Judul tugas (contoh: Laporan Cloud AWS)" />
+            <textarea id="taskDesc" rows="3" placeholder="Deskripsi atau catatan detail tugas..."></textarea>
+            <div class="form-row">
+              <select id="category">
+                <option value="Kuliah">🎓 Kuliah</option>
+                <option value="Kerja">💼 Kerja</option>
+                <option value="Pribadi">🏠 Pribadi</option>
+                <option value="Proyek">🚀 Proyek</option>
+              </select>
+              <input type="date" id="deadline" />
+            </div>
+            <div class="form-actions">
+              <button class="btn-primary" onclick="saveTask()">Simpan Tugas</button>
+              <button class="btn-
