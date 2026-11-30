@@ -12,17 +12,17 @@
       <div class="logo">✦ TaskFlow</div>
       <p class="menu-label">MENU UTAMA</p>
       <nav>
-        <button class="nav-btn active" onclick="setFilter('all', this)">📊 Dashboard</button>
-        <button class="nav-btn" onclick="setFilter('pending', this)">⏳ Belum Selesai</button>
-        <button class="nav-btn" onclick="setFilter('urgent', this)">🔥 Deadline Dekat</button>
-        <button class="nav-btn" onclick="setFilter('completed', this)">✅ Selesai</button>
+        <button type="button" class="nav-btn active" onclick="setFilter('all', this)">📊 Dashboard</button>
+        <button type="button" class="nav-btn" onclick="setFilter('pending', this)">⏳ Belum Selesai</button>
+        <button type="button" class="nav-btn" onclick="setFilter('urgent', this)">🔥 Deadline Dekat</button>
+        <button type="button" class="nav-btn" onclick="setFilter('completed', this)">✅ Selesai</button>
       </nav>
 
       <div class="ai-box">
         <span class="badge">✦ AI ASSISTANT</span>
         <h4>Asisten Produktivitas</h4>
-        <p>Biarkan AI menyusun strategi pengerjaan dan memecah tugas beratmu.</p>
-        <button onclick="getAdvice()">Analisis Sekarang →</button>
+        <p>Analisis jadwal otomatis &amp; pecah tugas berat menjadi langkah kecil.</p>
+        <button type="button" onclick="runAiAnalysis()">Analisis Sekarang →</button>
       </div>
     </aside>
 
@@ -66,7 +66,7 @@
               <h3>Daftar Tugas</h3>
               <p>Otomatis diurutkan dari deadline paling dekat.</p>
             </div>
-            <button class="btn-primary" onclick="openForm()">+ Tambah Tugas</button>
+            <button type="button" class="btn-primary" onclick="openForm()">+ Tambah Tugas</button>
           </div>
 
           <div class="toolbar">
@@ -93,8 +93,8 @@
               <input type="date" id="deadline" />
             </div>
             <div class="form-actions">
-              <button class="btn-primary" onclick="saveTask()">Simpan Tugas</button>
-              <button class="btn-secondary" onclick="closeForm()">Batal</button>
+              <button type="button" class="btn-primary" onclick="saveTask()">Simpan Tugas</button>
+              <button type="button" class="btn-secondary" onclick="closeForm()">Batal</button>
             </div>
           </div>
 
@@ -111,8 +111,8 @@
               Halo! Tambahkan tugas dengan deadline agar AI dapat menyusun jadwal fokus untukmu.
             </div>
             <div class="ai-btn-group">
-              <button class="btn-white" onclick="getAdvice()">🧠 Analisis &amp; Strategi AI</button>
-              <button class="btn-ghost-ai" onclick="aiBreakdownTask()">⚡ Pecah Tugas Terdekat (Auto-Subtask)</button>
+              <button type="button" class="btn-white" onclick="runAiAnalysis()">🧠 Analisis &amp; Strategi AI</button>
+              <button type="button" class="btn-ghost-ai" onclick="aiBreakdownTask()">⚡ Pecah Tugas Terdekat (Auto-Subtask)</button>
             </div>
           </div>
 
