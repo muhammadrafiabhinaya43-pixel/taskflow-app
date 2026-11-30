@@ -58,7 +58,6 @@ function analyzeDeadline(deadlineStr, completed = false) {
 }
 
 async function loadTasks() {
-  // Langsung tampilkan UI dari memori lokal tanpa menunggu server
   renderTasks();
   getAdvice();
 
@@ -84,9 +83,7 @@ async function loadTasks() {
         getAdvice();
       }
     }
-  } catch (err) {
-    console.warn("Menggunakan penyimpanan lokal:", err);
-  }
+  } catch (err) {}
 }
 
 function setFilter(value, btn) {
@@ -110,9 +107,12 @@ function closeForm() {
   editId = null;
 }
 
-async function saveTask() {
+function saveTask() {
   const name = $("taskName") ? $("taskName").value.trim() : "";
-  if (!name) { alert("Judul tugas wajib diisi!"); return; }
+  if (!name) {
+    if ($("taskName")) $("taskName").focus();
+    return;
+  }
 
   const data = {
     name,
@@ -153,7 +153,6 @@ function toggleTask(id) {
 }
 
 function deleteTask(id) {
-  if (!confirm("Yakin ingin menghapus tugas ini?")) return;
   tasks = tasks.filter(t => String(t.id) !== String(id));
   syncLocal(); renderTasks(); getAdvice();
   fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
@@ -216,8 +215,8 @@ function renderTasks() {
             </div>
           </div>
           <div class="task-actions">
-            <button onclick="editTask('${task.id}')" title="Edit">✏️</button>
-            <button class="delete" onclick="deleteTask('${task.id}')" title="Hapus">🗑</button>
+            <button type="button" onclick="editTask('${task.id}')" title="Edit">✏️</button>
+            <button type="button" class="delete" onclick="deleteTask('${task.id}')" title="Hapus">🗑</button>
           </div>
         </div>`;
     });
@@ -250,7 +249,17 @@ function updateStats() {
   }
 }
 
-function getAdvice() {
+// Efek loading interaktif saat tombol "Analisis & Strategi AI" diklik
+function runAiAnalysis() {
+  const aiEl = $("aiMessage");
+  if (!aiEl) return;
+  aiEl.innerHTML = "⏳ <em>AI sedang menganalisis seluruh deadline dan beban tugasmu...</em>";
+  setTimeout(() => {
+    getAdvice(true);
+  }, 350);
+}
+
+function getAdvice(showTimestamp = false) {
   const aiEl = $("aiMessage");
   if (!aiEl) return;
 
@@ -258,11 +267,11 @@ function getAdvice() {
   const completed = tasks.filter(t => t.completed);
 
   if (tasks.length === 0) {
-    aiEl.innerHTML = "Halo! Daftar tugasmu masih kosong. Tambahkan tugas beserta <strong>deadline</strong>-nya agar saya bisa menyusun rencana kerja otomatis.";
+    aiEl.innerHTML = "Halo! Daftar tugasmu masih kosong. Klik <strong>+ Tambah Tugas</strong> lalu isi judul dan <strong>deadline</strong> agar AI dapat menyusun strategi pengerjaan.";
     return;
   }
   if (pending.length === 0) {
-    aiEl.innerHTML = `🎉 <strong>Luar Biasa!</strong> Seluruh <strong>${completed.length} tugas</strong> sudah tuntas 100%.`;
+    aiEl.innerHTML = `🎉 <strong>Target Tercapai!</strong> Seluruh <strong>${completed.length} tugas</strong> sudah selesai 100%.`;
     return;
   }
 
@@ -283,20 +292,34 @@ function getAdvice() {
   } else if (analyzed[0].info.hasDeadline) {
     msg.push(`📅 <strong>Jadwal Terkendali:</strong> Tugas terdekatmu adalah <em>"${escapeHTML(analyzed[0].task.name)}"</em> (${analyzed[0].info.label}).`);
   } else {
-    msg.push(`📌 Kamu punya <strong>${pending.length} tugas aktif</strong>. Mulailah dari <em>"${escapeHTML(pending[0].name)}"</em> dengan sesi fokus 25 menit.`);
+    msg.push(`📌 Kamu punya <strong>${pending.length} tugas aktif</strong>. Mulailah dari <em>"${escapeHTML(pending[0].name)}"</em>.`);
   }
 
-  msg.push(`⏱️ <strong>Saran AI:</strong> Gunakan teknik <em>Pomodoro (25 menit fokus, 5 menit istirahat)</em> untuk menyelesaikan <strong>${escapeHTML(analyzed[0].task.name)}</strong>.`);
+  // Susun urutan top 3 tugas rekomendasi AI
+  const topList = analyzed.slice(0, 3).map((item, idx) =>
+    `${idx + 1}. <strong>${escapeHTML(item.task.name)}</strong> (${item.info.label})`
+  ).join("<br>");
+
+  msg.push(`🎯 <strong>Urutan Pengerjaan Disarankan:</strong><br>${topList}`);
+
+  if (showTimestamp) {
+    const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    msg.push(`<small style="opacity:0.8">✓ Dianalisis AI pada ${now}</small>`);
+  }
+
   aiEl.innerHTML = msg.join("<br><br>");
 }
 
 function aiBreakdownTask() {
-  const pending = tasks.filter(t => !t.completed)
+  const aiEl = $("aiMessage");
+  const pending = tasks.filter(t => !t.completed && !t.name.startsWith("[1/3]") && !t.name.startsWith("[2/3]") && !t.name.startsWith("[3/3]"))
     .map(t => ({ task: t, info: analyzeDeadline(t.deadline, false) }))
     .sort((a, b) => a.info.daysLeft - b.info.daysLeft);
 
   if (pending.length === 0) {
-    alert("Tambahkan minimal 1 tugas belum selesai terlebih dahulu!");
+    if (aiEl) {
+      aiEl.innerHTML = "⚠️ <strong>Belum ada tugas utama aktif</strong> untuk dipecah. Tambahkan 1 tugas baru terlebih dahulu, lalu tekan tombol ini lagi.";
+    }
     return;
   }
 
@@ -323,8 +346,8 @@ function aiBreakdownTask() {
   }
 
   syncLocal(); renderTasks();
-  if ($("aiMessage")) {
-    $("aiMessage").innerHTML = `⚡ <strong>AI Auto-Breakdown Selesai!</strong><br><br>Tugas <em>"${escapeHTML(target.name)}"</em> telah dipecah menjadi <strong>3 langkah bertahap</strong> dengan deadline yang sama agar lebih ringan dikerjakan.`;
+  if (aiEl) {
+    aiEl.innerHTML = `⚡ <strong>AI Auto-Breakdown Selesai!</strong><br><br>Tugas <em>"${escapeHTML(target.name)}"</em> telah dipecah menjadi <strong>3 langkah bertahap</strong> di daftar tugas sebelah kiri.`;
   }
 }
 
