@@ -1,4 +1,4 @@
-const API_URL = 'https://taskflow-app-gx1r.vercel.app/api/tasks';
+const API_URL = 'https://main.d13ka39n5rlf6r.amplifyapp.com/';
 const STORAGE_KEY = 'taskflow_v2_tasks';
 
 let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
