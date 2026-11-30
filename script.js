@@ -1,8 +1,7 @@
-// Fitur AI: Memecah tugas terdekat menjadi 3 langkah sub-tugas otomatis
-async function aiBreakdownTask() {const API_URL = 'https://taskflow-app-gx1r.vercel.app/api/tasks';
+const API_URL = 'https://taskflow-app-gx1r.vercel.app/api/tasks';
 const STORAGE_KEY = 'taskflow_v2_tasks';
 
-let tasks = [];
+let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let editId = null;
 const $ = id => document.getElementById(id);
 
@@ -59,29 +58,35 @@ function analyzeDeadline(deadlineStr, completed = false) {
 }
 
 async function loadTasks() {
-  if ($("taskList")) $("taskList").innerHTML = '<div class="empty"><h3>⏳ Memuat tugas dari Cloud...</h3></div>';
-  try {
-    const res = await fetch(API_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (Array.isArray(data) && data.length > 0) {
-      tasks = data.map(item => ({
-        id: String(item.id || item.taskId || Date.now()),
-        name: item.name || "Tanpa Judul",
-        desc: item.desc || "",
-        category: item.category || "Kuliah",
-        deadline: item.deadline || "",
-        completed: Boolean(item.completed)
-      }));
-      syncLocal();
-    } else {
-      tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    }
-  } catch (err) {
-    tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  }
+  // Langsung tampilkan UI dari memori lokal tanpa menunggu server
   renderTasks();
   getAdvice();
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(API_URL, { signal: controller.signal });
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        tasks = data.map(item => ({
+          id: String(item.id || item.taskId || Date.now()),
+          name: item.name || "Tanpa Judul",
+          desc: item.desc || "",
+          category: item.category || "Kuliah",
+          deadline: item.deadline || "",
+          completed: Boolean(item.completed)
+        }));
+        syncLocal();
+        renderTasks();
+        getAdvice();
+      }
+    }
+  } catch (err) {
+    console.warn("Menggunakan penyimpanan lokal:", err);
+  }
 }
 
 function setFilter(value, btn) {
@@ -123,43 +128,35 @@ async function saveTask() {
       const updated = { ...existing, ...data, id: String(editId), completed: existing.completed };
       Object.assign(existing, updated);
       syncLocal(); closeForm(); renderTasks(); getAdvice();
-      try {
-        await fetch(`${API_URL}?id=${encodeURIComponent(updated.id)}`, {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updated)
-        });
-      } catch (e) {}
+      fetch(`${API_URL}?id=${encodeURIComponent(updated.id)}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updated)
+      }).catch(() => {});
     }
   } else {
     const newTask = { id: Date.now().toString(), ...data };
     tasks.unshift(newTask);
     syncLocal(); closeForm(); renderTasks(); getAdvice();
-    try {
-      await fetch(API_URL, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newTask)
-      });
-    } catch (e) {}
+    fetch(API_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newTask)
+    }).catch(() => {});
   }
 }
 
-async function toggleTask(id) {
+function toggleTask(id) {
   const task = tasks.find(t => String(t.id) === String(id));
   if (!task) return;
   task.completed = !task.completed;
   syncLocal(); renderTasks(); getAdvice();
-  try {
-    await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, {
-      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(task)
-    });
-  } catch (e) {}
+  fetch(`${API_URL}?id=${encodeURIComponent(id)}`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(task)
+  }).catch(() => {});
 }
 
-async function deleteTask(id) {
+function deleteTask(id) {
   if (!confirm("Yakin ingin menghapus tugas ini?")) return;
   tasks = tasks.filter(t => String(t.id) !== String(id));
   syncLocal(); renderTasks(); getAdvice();
-  try {
-    await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-  } catch (e) {}
+  fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
 }
 
 function editTask(id) {
@@ -293,7 +290,7 @@ function getAdvice() {
   aiEl.innerHTML = msg.join("<br><br>");
 }
 
-async function aiBreakdownTask() {
+function aiBreakdownTask() {
   const pending = tasks.filter(t => !t.completed)
     .map(t => ({ task: t, info: analyzeDeadline(t.deadline, false) }))
     .sort((a, b) => a.info.daysLeft - b.info.daysLeft);
@@ -320,9 +317,9 @@ async function aiBreakdownTask() {
       completed: false
     };
     tasks.unshift(newTask);
-    try {
-      await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newTask) });
-    } catch (e) {}
+    fetch(API_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newTask)
+    }).catch(() => {});
   }
 
   syncLocal(); renderTasks();
@@ -331,55 +328,5 @@ async function aiBreakdownTask() {
   }
 }
 
-loadTasks();
-  const pending = tasks
-    .filter(t => !t.completed)
-    .map(t => ({ task: t, info: analyzeDeadline(t.deadline, false) }))
-    .sort((a, b) => a.info.daysLeft - b.info.daysLeft);
-
-  if (pending.length === 0) {
-    alert("Belum ada tugas aktif untuk dipecah oleh AI. Tambahkan 1 tugas terlebih dahulu!");
-    return;
-  }
-
-  const target = pending[0].task;
-  const steps = [
-    {
-      name: `[Tahap 1] Riset & Persiapan: ${target.name}`,
-      desc: `Kumpulkan bahan, referensi, dan kebutuhan awal untuk menyelesaikan "${target.name}".`
-    },
-    {
-      name: `[Tahap 2] Eksekusi Inti: ${target.name}`,
-      desc: `Kerjakan bagian utama dari "${target.name}" secara fokus tanpa distraksi.`
-    },
-    {
-      name: `[Tahap 3] Finalisasi & Cek Ulang: ${target.name}`,
-      desc: `Periksa kelengkapan hasil akhir sebelum batas waktu (${target.deadline || "deadline"}).`
-    }
-  ];
-
-  for (let i = steps.length - 1; i >= 0; i--) {
-    const newTask = {
-      id: (Date.now() + i).toString(),
-      name: steps[i].name,
-      desc: steps[i].desc,
-      category: target.category || "Kuliah",
-      deadline: target.deadline || "",
-      completed: false
-    };
-    tasks.unshift(newTask);
-    try {
-      await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newTask)
-      });
-    } catch (e) {}
-  }
-
-  syncLocal();
-  renderTasks();
-  if ($("aiMessage")) {
-    $("aiMessage").innerHTML = `⚡ <strong>AI Auto-Breakdown Berhasil!</strong><br><br>Tugas <em>"${escapeHTML(target.name)}"</em> telah dipecah menjadi <strong>3 tahapan kerja</strong> dengan deadline yang tersinkronisasi agar lebih mudah dicicil.`;
-  }
-}
+document.addEventListener("DOMContentLoaded", loadTasks);
+if (document.readyState !== "loading") loadTasks();
